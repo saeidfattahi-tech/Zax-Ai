@@ -137,7 +137,6 @@ class AgentRuntime:
         except (TypeError, ValueError):
             return json.dumps({"result": str(result)}, ensure_ascii=False)
 
-
     @staticmethod
     def _bounded_history(history: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Avoid sending orphaned tool results or incomplete tool-call groups."""
