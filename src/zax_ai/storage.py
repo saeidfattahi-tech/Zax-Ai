@@ -63,10 +63,7 @@ class ConversationStore:
                 )
                 connection.execute("DROP TABLE messages_legacy")
             else:
-                columns = {
-                    row["name"]
-                    for row in connection.execute("PRAGMA table_info(messages)")
-                }
+                columns = {row["name"] for row in connection.execute("PRAGMA table_info(messages"))}
                 for column, declaration in (
                     ("metadata", "TEXT NOT NULL DEFAULT '{}'"),
                     ("name", "TEXT"),
