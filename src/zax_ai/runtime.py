@@ -5,7 +5,6 @@ from zax_ai.providers.base import ChatProvider, ToolCall
 from zax_ai.storage import ConversationStore
 from zax_ai.tools import ToolArgumentsError, ToolError, ToolNotFoundError, ToolRegistry
 
-
 MAX_TOOL_OUTPUT_CHARS = 12_000
 
 
