@@ -5,7 +5,9 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from zax_ai.config import Settings, get_settings
+from zax_ai.providers.anthropic import AnthropicProvider
 from zax_ai.providers.base import ChatProvider
+from zax_ai.providers.gemini import GeminiProvider
 from zax_ai.providers.mock import MockProvider
 from zax_ai.providers.openai_compatible import OpenAICompatibleProvider
 from zax_ai.runtime import AgentRuntime
@@ -26,6 +28,26 @@ def build_provider(settings: Settings) -> ChatProvider:
     """Build the configured LLM provider."""
     if settings.provider == "mock":
         return MockProvider()
+    if settings.provider == "anthropic":
+        base_url = settings.base_url
+        if base_url == "https://api.openai.com/v1":
+            base_url = "https://api.anthropic.com/v1"
+        return AnthropicProvider(
+            api_key=settings.api_key,
+            base_url=base_url,
+            model=settings.model,
+            timeout_seconds=settings.provider_timeout_seconds,
+        )
+    if settings.provider == "gemini":
+        base_url = settings.base_url
+        if base_url == "https://api.openai.com/v1":
+            base_url = "https://generativelanguage.googleapis.com/v1beta"
+        return GeminiProvider(
+            api_key=settings.api_key,
+            base_url=base_url,
+            model=settings.model,
+            timeout_seconds=settings.provider_timeout_seconds,
+        )
     if settings.provider == "openai_compatible":
         return OpenAICompatibleProvider(
             api_key=settings.api_key,
@@ -56,7 +78,7 @@ def create_app(
         history_limit=config.history_limit,
     )
 
-    application = FastAPI(title=config.app_name, version="0.3.0")
+    application = FastAPI(title=config.app_name, version="0.4.0")
 
     @application.middleware("http")
     async def enforce_api_key(request: Request, call_next):
