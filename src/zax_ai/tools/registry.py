@@ -1,5 +1,7 @@
 import asyncio
+import copy
 import inspect
+import math
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -57,10 +59,12 @@ class ToolRegistry:
             raise ValueError(f"Invalid or duplicate tool name: {name!r}")
         if not callable(function):
             raise TypeError("Tool must be callable")
-        if timeout_seconds <= 0:
-            raise ValueError("Tool timeout must be greater than zero")
+        if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
+            raise ValueError("Tool timeout must be a finite number greater than zero")
 
-        schema = parameters or _DEFAULT_SCHEMA.copy()
+        if parameters is not None and not isinstance(parameters, dict):
+            raise TypeError("Tool parameters schema must be a dictionary")
+        schema = copy.deepcopy(parameters) if parameters is not None else copy.deepcopy(_DEFAULT_SCHEMA)
         jsonschema.Draft202012Validator.check_schema(schema)
         if schema.get("type") != "object":
             raise ValueError("Tool parameters schema must describe a JSON object")
@@ -83,7 +87,7 @@ class ToolRegistry:
                 "function": {
                     "name": item.name,
                     "description": item.description,
-                    "parameters": item.parameters,
+                    "parameters": copy.deepcopy(item.parameters),
                 },
             }
             for item in sorted(self._tools.values(), key=lambda tool: tool.name)
