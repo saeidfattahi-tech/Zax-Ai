@@ -20,7 +20,7 @@ class ToolError(Exception):
     """Base exception for safe tool-registry failures."""
 
 
-class ToolNotFoundError(ToolError):
+class ToolNotFoundError(ToolError, KeyError):
     """Raised when a model requests a tool that is not allow-listed."""
 
 
