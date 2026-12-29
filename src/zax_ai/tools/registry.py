@@ -16,18 +16,14 @@ _DEFAULT_SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
 }
 
-
 class ToolError(Exception):
     """Base exception for safe tool-registry failures."""
-
 
 class ToolNotFoundError(ToolError, KeyError):
     """Raised when a model requests a tool that is not allow-listed."""
 
-
 class ToolArgumentsError(ToolError):
     """Raised when tool arguments do not match the declared JSON Schema."""
-
 
 @dataclass(frozen=True)
 class ToolDefinition:
@@ -36,7 +32,6 @@ class ToolDefinition:
     parameters: dict[str, Any]
     handler: Callable[..., Any]
     timeout_seconds: float
-
 
 class ToolRegistry:
     """Allow-listed tools with JSON Schema validation and bounded execution."""
@@ -65,9 +60,7 @@ class ToolRegistry:
         if parameters is not None and not isinstance(parameters, dict):
             raise TypeError("Tool parameters schema must be a dictionary")
         schema = (
-            copy.deepcopy(parameters)
-            if parameters is not None
-            else copy.deepcopy(_DEFAULT_SCHEMA)
+            copy.deepcopy(parameters) if parameters is not None else copy.deepcopy(_DEFAULT_SCHEMA)
         )
         jsonschema.Draft202012Validator.check_schema(schema)
         if schema.get("type") != "object":
