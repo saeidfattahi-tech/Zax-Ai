@@ -1,4 +1,10 @@
+import asyncio
+import json
+
+import httpx
 import pytest
+
+from zax_ai.providers.base import ToolCall
 
 from zax_ai.providers.openai_compatible import OpenAICompatibleProvider
 
@@ -41,13 +47,6 @@ def test_provider_normalizes_base_url() -> None:
 
 
 def test_provider_parses_tool_calls() -> None:
-    import asyncio
-    import json
-
-    import httpx
-
-    from zax_ai.providers.base import ToolCall
-
     def handler(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
         assert body["model"] == "example-model"
@@ -115,9 +114,6 @@ def test_provider_rejects_non_finite_or_non_positive_timeout(timeout: float) -> 
 
 
 def test_provider_rejects_duplicate_tool_call_ids() -> None:
-    import asyncio
-    import httpx
-
     payload = {
         "choices": [
             {
