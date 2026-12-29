@@ -6,6 +6,9 @@ from zax_ai.storage import ConversationStore
 from zax_ai.tools import ToolArgumentsError, ToolError, ToolNotFoundError, ToolRegistry
 
 
+MAX_TOOL_OUTPUT_CHARS = 12_000
+
+
 class AgentRuntime:
     """Bounded tool-calling loop with persistent conversational context."""
 
@@ -133,23 +136,49 @@ class AgentRuntime:
     @staticmethod
     def _serialize_result(result: Any) -> str:
         try:
-            return json.dumps(result, ensure_ascii=False, default=str)
+            serialized = json.dumps(result, ensure_ascii=False, default=str)
         except (TypeError, ValueError):
-            return json.dumps({"result": str(result)}, ensure_ascii=False)
+            serialized = json.dumps({"result": str(result)}, ensure_ascii=False)
+
+        if len(serialized) > MAX_TOOL_OUTPUT_CHARS:
+            return json.dumps(
+                {
+                    "error": "Tool output exceeded the configured size limit",
+                    "truncated": True,
+                    "preview": serialized[:1_000],
+                },
+                ensure_ascii=False,
+            )
+        return serialized
 
     @staticmethod
     def _bounded_history(history: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Avoid sending orphaned tool results or incomplete tool-call groups."""
-        bounded = list(history)
-        while bounded:
-            first = bounded[0]
-            if first.get("role") == "tool":
-                bounded.pop(0)
+        """Keep tool-call groups complete when trimming persisted conversation history."""
+        bounded: list[dict[str, Any]] = []
+        index = 0
+
+        while index < len(history):
+            message = history[index]
+            if message.get("role") == "tool":
+                index += 1
                 continue
-            if first.get("role") == "assistant" and first.get("tool_calls"):
-                bounded.pop(0)
-                while bounded and bounded[0].get("role") == "tool":
-                    bounded.pop(0)
+
+            tool_calls = message.get("tool_calls")
+            if message.get("role") == "assistant" and tool_calls:
+                expected_ids = {call.get("id") for call in tool_calls}
+                end = index + 1
+                tool_messages: list[dict[str, Any]] = []
+                while end < len(history) and history[end].get("role") == "tool":
+                    tool_messages.append(history[end])
+                    end += 1
+
+                received_ids = {item.get("tool_call_id") for item in tool_messages}
+                if expected_ids.issubset(received_ids):
+                    bounded.extend(history[index:end])
+                index = end
                 continue
-            break
+
+            bounded.append(message)
+            index += 1
+
         return bounded
