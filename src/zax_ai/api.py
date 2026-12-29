@@ -1,4 +1,5 @@
 from secrets import compare_digest
+from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -59,15 +60,27 @@ def create_app(
 
     @application.middleware("http")
     async def enforce_api_key(request: Request, call_next):
+        request_id = str(uuid4())
+        request.state.request_id = request_id
         if config.api_server_key and request.url.path != "/health":
             supplied_key = request.headers.get("x-api-key", "")
             if not compare_digest(supplied_key, config.api_server_key):
-                return JSONResponse(
+                response = JSONResponse(
                     status_code=401,
                     content={"detail": "Invalid or missing API key"},
                     headers={"WWW-Authenticate": "ApiKey"},
                 )
-        return await call_next(request)
+            else:
+                response = await call_next(request)
+        else:
+            response = await call_next(request)
+
+        response.headers["X-Request-ID"] = request_id
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     application.state.provider = selected_provider
     application.state.store = conversation_store
