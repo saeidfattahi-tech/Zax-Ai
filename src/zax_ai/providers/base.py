@@ -1,6 +1,9 @@
 from abc import ABC, abstractmethod
 
+
 class ChatProvider(ABC):
+    """Common interface implemented by language-model providers."""
+
     name: str
 
     @abstractmethod
