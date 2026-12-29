@@ -1,8 +1,12 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+
 
 class ChatRequest(BaseModel):
-    message: str = Field(min_length=1, max_length=20000)
-    conversation_id: str | None = None
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    message: str = Field(min_length=1, max_length=20_000)
+    conversation_id: str | None = Field(default=None, min_length=1, max_length=128)
+
 
 class ChatResponse(BaseModel):
     agent_id: str
@@ -10,6 +14,7 @@ class ChatResponse(BaseModel):
     message: str
     provider: str
     model: str
+
 
 class AgentInfo(BaseModel):
     id: str
