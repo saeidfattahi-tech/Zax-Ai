@@ -1,7 +1,8 @@
 import json
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 from uuid import uuid4
 
 
@@ -10,14 +11,37 @@ class ConversationStore:
 
     def __init__(self, database_path: str) -> None:
         self.database_path = database_path
+        self._memory_uri = (
+            f"file:zax_ai_{uuid4().hex}?mode=memory&cache=shared"
+            if database_path == ":memory:"
+            else None
+        )
+        self._memory_anchor = (
+            sqlite3.connect(self._memory_uri, uri=True, check_same_thread=False)
+            if self._memory_uri
+            else None
+        )
         if database_path != ":memory:":
             Path(database_path).parent.mkdir(parents=True, exist_ok=True)
         self._initialize()
 
-    def _connect(self) -> sqlite3.Connection:
-        connection = sqlite3.connect(self.database_path, timeout=10.0)
+    @contextmanager
+    def _connect(self) -> Iterator[sqlite3.Connection]:
+        if self._memory_uri:
+            connection = sqlite3.connect(
+                self._memory_uri,
+                uri=True,
+                timeout=10.0,
+                check_same_thread=False,
+            )
+        else:
+            connection = sqlite3.connect(self.database_path, timeout=10.0)
         connection.row_factory = sqlite3.Row
-        return connection
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
 
     def _initialize(self) -> None:
         with self._connect() as connection:
@@ -138,7 +162,6 @@ class ConversationStore:
                 item["name"] = row["name"]
             if row["tool_call_id"]:
                 item["tool_call_id"] = row["tool_call_id"]
-            metadata = json.loads(row["metadata"] or "{}")
-            item.update(metadata)
+            item.update(json.loads(row["metadata"] or "{}"))
             messages.append(item)
         return messages
