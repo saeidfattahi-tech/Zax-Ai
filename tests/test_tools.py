@@ -84,3 +84,38 @@ def test_async_tool_timeout_is_reported_safely() -> None:
 
     with pytest.raises(ToolError, match="time limit"):
         asyncio.run(registry.execute("slow", {}))
+
+
+
+def test_registered_schema_is_isolated_from_caller_mutation() -> None:
+    schema = {
+        "type": "object",
+        "properties": {"value": {"type": "integer"}},
+        "required": ["value"],
+        "additionalProperties": False,
+    }
+    registry = ToolRegistry()
+    registry.register("echo", lambda value: value, parameters=schema)
+
+    schema["properties"]["value"]["type"] = "string"
+    exposed = registry.openai_schemas()
+    exposed[0]["function"]["parameters"]["properties"]["value"]["type"] = "string"
+
+    with pytest.raises(ToolArgumentsError):
+        registry.call("echo", value="not-an-integer")
+    assert registry.openai_schemas()[0]["function"]["parameters"]["properties"]["value"]["type"] == "integer"
+
+
+@pytest.mark.parametrize("timeout", [0, -1, float("inf"), float("-inf"), float("nan")])
+def test_invalid_tool_timeouts_are_rejected(timeout: float) -> None:
+    registry = ToolRegistry()
+
+    with pytest.raises(ValueError, match="finite number"):
+        registry.register("slow", lambda: None, timeout_seconds=timeout)
+
+
+def test_non_dictionary_schema_is_rejected() -> None:
+    registry = ToolRegistry()
+
+    with pytest.raises(TypeError, match="dictionary"):
+        registry.register("invalid", lambda: None, parameters=[])
