@@ -2,12 +2,12 @@
 
 **A modular Python runtime for provider-neutral AI agents and bounded tool orchestration.**
 
-ZAX-AI is an early-stage open-source framework for building API-based AI assistants. Version 0.3 builds on the bounded runtime with API-key protection, hardened tool-schema isolation, finite timeout validation, request IDs, and secure response headers. Version 0.2 introduced a provider-neutral completion interface, persistent multi-turn context, JSON-Schema-validated tools, and a bounded tool-calling loop.
+ZAX-AI is an early-stage open-source framework for building API-based AI assistants. Version 0.4 adds native Anthropic Messages and Google Gemini adapters alongside the OpenAI-compatible adapter, plus API-key protection, hardened tool-schema isolation, finite timeout validation, request IDs, and secure response headers.
 
 ## What is included
 
 - Python 3.11+, FastAPI, and Pydantic v2
-- Mock and OpenAI-compatible chat-completion providers
+- Mock, native Anthropic Messages API, native Google Gemini generateContent, and OpenAI-compatible providers (including DeepSeek)
 - SQLite conversation history, including assistant tool calls and tool results
 - Explicit tool allow-list with JSON Schema validation
 - Async and sync tool handlers with per-tool execution timeouts
