@@ -37,7 +37,9 @@ class AgentRuntime:
         system_prompt: str,
     ) -> tuple[str, list[str]]:
         self.store.add_message(conversation_id, agent_id, "user", user_message)
-        history = self.store.get_messages(conversation_id)[-self.history_limit :]
+        history = self._bounded_history(
+            self.store.get_messages(conversation_id)[-self.history_limit :]
+        )
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": system_prompt},
             *history,
@@ -130,3 +132,21 @@ class AgentRuntime:
             return json.dumps(result, ensure_ascii=False, default=str)
         except (TypeError, ValueError):
             return json.dumps({"result": str(result)}, ensure_ascii=False)
+
+
+    @staticmethod
+    def _bounded_history(history: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Avoid sending orphaned tool results or incomplete tool-call groups."""
+        bounded = list(history)
+        while bounded:
+            first = bounded[0]
+            if first.get("role") == "tool":
+                bounded.pop(0)
+                continue
+            if first.get("role") == "assistant" and first.get("tool_calls"):
+                bounded.pop(0)
+                while bounded and bounded[0].get("role") == "tool":
+                    bounded.pop(0)
+                continue
+            break
+        return bounded
