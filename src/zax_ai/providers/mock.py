@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from typing import Any
 
-from zax_ai.providers.base import ChatProvider, Completion, ToolCall
+from zax_ai.providers.base import ChatProvider, Completion
 
 
 class MockProvider(ChatProvider):
@@ -23,8 +23,11 @@ class MockProvider(ChatProvider):
             return self._scripted.pop(0)
 
         last_user_message = next(
-            (message["content"] for message in reversed(messages)
-             if message.get("role") == "user"),
+            (
+                message["content"]
+                for message in reversed(messages)
+                if message.get("role") == "user"
+            ),
             "",
         )
         return Completion(content=f"ZAX-AI mock response: {last_user_message}")
