@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from jsonschema import Draft202012Validator, ValidationError
+import jsonschema
 
 
 _TOOL_NAME = re.compile(r"^[a-zA-Z][a-zA-Z0-9_-]{0,63}$")
@@ -62,7 +62,7 @@ class ToolRegistry:
             raise ValueError("Tool timeout must be greater than zero")
 
         schema = parameters or _DEFAULT_SCHEMA.copy()
-        Draft202012Validator.check_schema(schema)
+        jsonschema.Draft202012Validator.check_schema(schema)
         if schema.get("type") != "object":
             raise ValueError("Tool parameters schema must describe a JSON object")
 
@@ -131,8 +131,8 @@ class ToolRegistry:
     @staticmethod
     def _validate(definition: ToolDefinition, arguments: dict[str, Any]) -> None:
         try:
-            Draft202012Validator(definition.parameters).validate(arguments)
-        except ValidationError as exc:
+            jsonschema.Draft202012Validator(definition.parameters).validate(arguments)
+        except jsonschema.ValidationError as exc:
             raise ToolArgumentsError(
                 f"Invalid arguments for tool '{definition.name}'"
             ) from exc
