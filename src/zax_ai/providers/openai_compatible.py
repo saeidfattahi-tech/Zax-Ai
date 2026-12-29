@@ -72,17 +72,19 @@ class OpenAICompatibleProvider(ChatProvider):
         for raw_call in raw_calls:
             try:
                 function = raw_call["function"]
+                call_id = raw_call["id"]
+                name = function["name"]
                 arguments = json.loads(function.get("arguments") or "{}")
+                if not isinstance(call_id, str) or not call_id:
+                    raise ValueError("Tool call ID must be a non-empty string")
+                if not isinstance(name, str) or not name:
+                    raise ValueError("Tool name must be a non-empty string")
                 if not isinstance(arguments, dict):
                     raise ValueError("Tool arguments must be a JSON object")
                 tool_calls.append(
-                    ToolCall(
-                        id=raw_call["id"],
-                        name=function["name"],
-                        arguments=arguments,
-                    )
+                    ToolCall(id=call_id, name=name, arguments=arguments)
                 )
-            except (KeyError, TypeError, json.JSONDecodeError) as exc:
+            except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
                 raise ValueError("Malformed tool call in provider response") from exc
 
         content = message.get("content")
