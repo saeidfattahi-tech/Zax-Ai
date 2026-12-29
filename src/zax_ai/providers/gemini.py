@@ -132,8 +132,7 @@ class GeminiProvider(ChatProvider):
                 continue
             if key == "properties" and isinstance(value, dict):
                 converted[key] = {
-                    name: cls._convert_schema(definition)
-                    for name, definition in value.items()
+                    name: cls._convert_schema(definition) for name, definition in value.items()
                 }
             elif key == "items" and isinstance(value, dict):
                 converted[key] = cls._convert_schema(value)
