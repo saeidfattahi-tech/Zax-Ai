@@ -122,6 +122,8 @@ class ToolRegistry:
             raise ToolError(f"Tool '{name}' execution failed") from exc
 
     def _get(self, name: str) -> ToolDefinition:
+        if not isinstance(name, str):
+            raise ToolNotFoundError("Tool name must be a string")
         try:
             return self._tools[name]
         except KeyError as exc:
