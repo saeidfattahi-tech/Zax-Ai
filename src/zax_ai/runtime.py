@@ -3,7 +3,7 @@ from typing import Any
 
 from zax_ai.providers.base import ChatProvider, ToolCall
 from zax_ai.storage import ConversationStore
-from zax_ai.tools import ToolError, ToolRegistry
+from zax_ai.tools import ToolArgumentsError, ToolError, ToolNotFoundError, ToolRegistry
 
 
 class AgentRuntime:
@@ -75,8 +75,9 @@ class AgentRuntime:
             )
 
             for tool_call in completion.tool_calls:
-                result = await self._execute_tool(tool_call)
-                executed_tools.append(tool_call.name)
+                result, was_executed = await self._execute_tool(tool_call)
+                if was_executed:
+                    executed_tools.append(tool_call.name)
                 tool_message = {
                     "role": "tool",
                     "tool_call_id": tool_call.id,
@@ -95,11 +96,14 @@ class AgentRuntime:
 
         raise RuntimeError("Agent runtime exited unexpectedly")
 
-    async def _execute_tool(self, tool_call: ToolCall) -> Any:
+    async def _execute_tool(self, tool_call: ToolCall) -> tuple[Any, bool]:
         try:
-            return await self.tools.execute(tool_call.name, tool_call.arguments)
+            result = await self.tools.execute(tool_call.name, tool_call.arguments)
+            return result, True
+        except (ToolNotFoundError, ToolArgumentsError):
+            return {"error": "Tool is unavailable or its arguments were invalid"}, False
         except ToolError:
-            return {"error": "Tool execution failed or arguments were invalid"}
+            return {"error": "Tool execution failed"}, True
 
     @staticmethod
     def _assistant_tool_message(
