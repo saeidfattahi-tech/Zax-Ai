@@ -5,7 +5,6 @@ import httpx
 import pytest
 
 from zax_ai.providers.base import ToolCall
-
 from zax_ai.providers.openai_compatible import OpenAICompatibleProvider
 
 
