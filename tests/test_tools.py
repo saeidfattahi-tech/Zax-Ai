@@ -1,11 +1,20 @@
 import pytest
 
-from zax_ai.tools import ToolRegistry
+from zax_ai.tools import ToolArgumentsError, ToolRegistry
 
 
 def test_register_and_call_tool() -> None:
     registry = ToolRegistry()
-    registry.register("sum", lambda left, right: left + right)
+    registry.register(
+        "sum",
+        lambda left, right: left + right,
+        parameters={
+            "type": "object",
+            "properties": {"left": {"type": "number"}, "right": {"type": "number"}},
+            "required": ["left", "right"],
+            "additionalProperties": False,
+        },
+    )
 
     assert registry.list_tools() == ["sum"]
     assert registry.call("sum", left=2, right=3) == 5
@@ -13,10 +22,10 @@ def test_register_and_call_tool() -> None:
 
 def test_duplicate_tool_is_rejected() -> None:
     registry = ToolRegistry()
-    registry.register("echo", lambda value: value)
+    registry.register("echo", lambda: "ok")
 
     with pytest.raises(ValueError, match="duplicate"):
-        registry.register("echo", lambda value: value)
+        registry.register("echo", lambda: "duplicate")
 
 
 def test_unknown_tool_is_rejected() -> None:
@@ -31,3 +40,31 @@ def test_non_callable_tool_is_rejected() -> None:
 
     with pytest.raises(TypeError, match="callable"):
         registry.register("invalid", "not a function")
+
+
+def test_schema_rejects_invalid_arguments() -> None:
+    registry = ToolRegistry()
+    registry.register(
+        "multiply",
+        lambda value: value * 2,
+        parameters={
+            "type": "object",
+            "properties": {"value": {"type": "integer"}},
+            "required": ["value"],
+            "additionalProperties": False,
+        },
+    )
+
+    with pytest.raises(ToolArgumentsError):
+        registry.call("multiply", value="not-an-integer")
+
+
+def test_openai_schema_is_deterministic() -> None:
+    registry = ToolRegistry()
+    registry.register("zeta", lambda: None)
+    registry.register("alpha", lambda: None)
+
+    assert [item["function"]["name"] for item in registry.openai_schemas()] == [
+        "alpha",
+        "zeta",
+    ]
