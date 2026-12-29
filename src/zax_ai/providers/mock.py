@@ -23,11 +23,7 @@ class MockProvider(ChatProvider):
             return self._scripted.pop(0)
 
         last_user_message = next(
-            (
-                message["content"]
-                for message in reversed(messages)
-                if message.get("role") == "user"
-            ),
+            (message["content"] for message in reversed(messages) if message.get("role") == "user"),
             "",
         )
         return Completion(content=f"ZAX-AI mock response: {last_user_message}")
