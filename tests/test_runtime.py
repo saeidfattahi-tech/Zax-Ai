@@ -67,9 +67,7 @@ def test_runtime_does_not_execute_unregistered_tools() -> None:
         scripted=[
             Completion(
                 content=None,
-                tool_calls=(
-                    ToolCall(id="call_bad", name="delete_everything", arguments={}),
-                ),
+                tool_calls=(ToolCall(id="call_bad", name="delete_everything", arguments={}),),
             ),
             Completion(content="I could not run that tool."),
         ]
