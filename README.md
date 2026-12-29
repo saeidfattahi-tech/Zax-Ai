@@ -11,7 +11,7 @@ ZAX-AI is an early-stage open-source framework for building API-based AI assista
 - SQLite conversation history, including assistant tool calls and tool results
 - Explicit tool allow-list with JSON Schema validation
 - Async and sync tool handlers with per-tool execution timeouts
-- Configurable maximum tool rounds and bounded conversation history
+- Configurable maximum tool rounds, bounded conversation history, and capped tool outputs
 - Application factory for isolated tests and custom deployments
 - Ruff and pytest CI
 
