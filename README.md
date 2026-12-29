@@ -29,6 +29,15 @@ Windows activation: `.venv\Scripts\activate`. API docs: http://127.0.0.1:8000/do
 
 The mock provider is the default and requires no API key.
 
+## API authentication
+
+Set `ZAX_API_SERVER_KEY` to require the `X-API-Key` header on every endpoint except `/health`. The comparison is constant-time. Leave it empty only for local development; never expose an unauthenticated instance to an untrusted network. The model-provider credential remains separate as `ZAX_API_KEY`.
+
+```bash
+export ZAX_API_SERVER_KEY="replace-with-a-long-random-secret"
+curl http://127.0.0.1:8000/agents -H "X-API-Key: $ZAX_API_SERVER_KEY"
+```
+
 ## Configure a model provider
 
 Set `ZAX_PROVIDER=openai_compatible`, `ZAX_API_KEY`, and `ZAX_MODEL`. Set `ZAX_BASE_URL` when using a compatible gateway. Provider requests have a configurable timeout.
@@ -85,6 +94,7 @@ See [.env.example](.env.example). Important runtime controls:
 - `ZAX_MAX_TOOL_ROUNDS`: maximum model/tool cycles per request (0-12)
 - `ZAX_HISTORY_LIMIT`: maximum stored messages included in a model request
 - `ZAX_PROVIDER_TIMEOUT_SECONDS`: model request timeout
+- `ZAX_API_SERVER_KEY`: optional API access key; when set, required on all routes except `/health`
 
 ## Security and current limitations
 
