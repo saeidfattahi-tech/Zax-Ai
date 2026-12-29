@@ -134,6 +134,4 @@ class ToolRegistry:
         try:
             jsonschema.Draft202012Validator(definition.parameters).validate(arguments)
         except jsonschema.ValidationError as exc:
-            raise ToolArgumentsError(
-                f"Invalid arguments for tool '{definition.name}'"
-            ) from exc
+            raise ToolArgumentsError(f"Invalid arguments for tool '{definition.name}'") from exc
