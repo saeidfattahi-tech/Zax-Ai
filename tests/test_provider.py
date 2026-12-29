@@ -7,7 +7,6 @@ import pytest
 from zax_ai.providers.base import ToolCall
 from zax_ai.providers.openai_compatible import OpenAICompatibleProvider
 
-
 def test_provider_requires_api_key() -> None:
     with pytest.raises(ValueError, match="ZAX_API_KEY"):
         OpenAICompatibleProvider(
@@ -15,7 +14,6 @@ def test_provider_requires_api_key() -> None:
             base_url="https://api.example.com/v1",
             model="example-model",
         )
-
 
 def test_provider_rejects_invalid_base_url() -> None:
     with pytest.raises(ValueError, match="HTTP or HTTPS"):
@@ -25,7 +23,6 @@ def test_provider_rejects_invalid_base_url() -> None:
             model="example-model",
         )
 
-
 def test_provider_rejects_empty_model() -> None:
     with pytest.raises(ValueError, match="model name"):
         OpenAICompatibleProvider(
@@ -33,7 +30,6 @@ def test_provider_rejects_empty_model() -> None:
             base_url="https://api.example.com/v1",
             model=" ",
         )
-
 
 def test_provider_normalizes_base_url() -> None:
     provider = OpenAICompatibleProvider(
@@ -43,7 +39,6 @@ def test_provider_normalizes_base_url() -> None:
     )
 
     assert provider.base_url == "https://api.example.com/v1"
-
 
 def test_provider_parses_tool_calls() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
@@ -99,8 +94,6 @@ def test_provider_parses_tool_calls() -> None:
         ToolCall(id="call_1", name="sum", arguments={"left": 2, "right": 3}),
     )
 
-
-
 @pytest.mark.parametrize("timeout", [0, -1, float("inf"), float("-inf"), float("nan")])
 def test_provider_rejects_non_finite_or_non_positive_timeout(timeout: float) -> None:
     with pytest.raises(ValueError, match="finite number"):
@@ -110,7 +103,6 @@ def test_provider_rejects_non_finite_or_non_positive_timeout(timeout: float) -> 
             model="example-model",
             timeout_seconds=timeout,
         )
-
 
 def test_provider_rejects_duplicate_tool_call_ids() -> None:
     payload = {
