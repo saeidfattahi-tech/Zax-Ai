@@ -2,6 +2,7 @@ import pytest
 
 from zax_ai.tools import ToolArgumentsError, ToolRegistry
 
+
 def test_register_and_call_tool() -> None:
     registry = ToolRegistry()
     registry.register(
@@ -18,6 +19,7 @@ def test_register_and_call_tool() -> None:
     assert registry.list_tools() == ["sum"]
     assert registry.call("sum", left=2, right=3) == 5
 
+
 def test_duplicate_tool_is_rejected() -> None:
     registry = ToolRegistry()
     registry.register("echo", lambda: "ok")
@@ -25,17 +27,20 @@ def test_duplicate_tool_is_rejected() -> None:
     with pytest.raises(ValueError, match="duplicate"):
         registry.register("echo", lambda: "duplicate")
 
+
 def test_unknown_tool_is_rejected() -> None:
     registry = ToolRegistry()
 
     with pytest.raises(KeyError, match="not registered"):
         registry.call("missing")
 
+
 def test_non_callable_tool_is_rejected() -> None:
     registry = ToolRegistry()
 
     with pytest.raises(TypeError, match="callable"):
         registry.register("invalid", "not a function")
+
 
 def test_schema_rejects_invalid_arguments() -> None:
     registry = ToolRegistry()
@@ -53,6 +58,7 @@ def test_schema_rejects_invalid_arguments() -> None:
     with pytest.raises(ToolArgumentsError):
         registry.call("multiply", value="not-an-integer")
 
+
 def test_openai_schema_is_deterministic() -> None:
     registry = ToolRegistry()
     registry.register("zeta", lambda: None)
@@ -62,6 +68,7 @@ def test_openai_schema_is_deterministic() -> None:
         "alpha",
         "zeta",
     ]
+
 
 def test_async_tool_timeout_is_reported_safely() -> None:
     import asyncio
@@ -77,6 +84,7 @@ def test_async_tool_timeout_is_reported_safely() -> None:
 
     with pytest.raises(ToolError, match="time limit"):
         asyncio.run(registry.execute("slow", {}))
+
 
 def test_registered_schema_is_isolated_from_caller_mutation() -> None:
     schema = {
@@ -98,12 +106,14 @@ def test_registered_schema_is_isolated_from_caller_mutation() -> None:
     stored_type = tool_schema["properties"]["value"]["type"]
     assert stored_type == "integer"
 
+
 @pytest.mark.parametrize("timeout", [0, -1, float("inf"), float("-inf"), float("nan")])
 def test_invalid_tool_timeouts_are_rejected(timeout: float) -> None:
     registry = ToolRegistry()
 
     with pytest.raises(ValueError, match="finite number"):
         registry.register("slow", lambda: None, timeout_seconds=timeout)
+
 
 def test_non_dictionary_schema_is_rejected() -> None:
     registry = ToolRegistry()
