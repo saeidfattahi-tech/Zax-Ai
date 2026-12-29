@@ -1,3 +1,3 @@
-"""ZAX-AI: a practical foundation for Python AI agents."""
+"""ZAX-AI: a modular runtime for Python AI agents."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
