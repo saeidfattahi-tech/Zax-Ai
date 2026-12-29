@@ -19,6 +19,7 @@ class OpenAICompatibleProvider(ChatProvider):
         base_url: str,
         model: str,
         timeout_seconds: float = 60.0,
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         if not api_key.strip():
             raise ValueError("ZAX_API_KEY is required for this provider")
@@ -33,6 +34,7 @@ class OpenAICompatibleProvider(ChatProvider):
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.timeout_seconds = timeout_seconds
+        self.transport = transport
 
     async def complete(
         self,
@@ -48,7 +50,10 @@ class OpenAICompatibleProvider(ChatProvider):
             request_body["tools"] = tools
             request_body["tool_choice"] = "auto"
 
-        async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
+        async with httpx.AsyncClient(
+            timeout=self.timeout_seconds,
+            transport=self.transport,
+        ) as client:
             response = await client.post(
                 f"{self.base_url}/chat/completions",
                 headers={"Authorization": f"Bearer {self.api_key}"},
