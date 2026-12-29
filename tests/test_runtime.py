@@ -91,7 +91,7 @@ def test_runtime_does_not_execute_unregistered_tools() -> None:
     assert executed == []
     tool_result = store.get_messages(conversation_id)[2]
     assert tool_result["role"] == "tool"
-    assert "Tool execution failed" in tool_result["content"]
+    assert "Tool is unavailable" in tool_result["content"]
 
 
 def test_runtime_enforces_tool_round_limit() -> None:
