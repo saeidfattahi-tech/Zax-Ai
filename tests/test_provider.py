@@ -38,3 +38,65 @@ def test_provider_normalizes_base_url() -> None:
     )
 
     assert provider.base_url == "https://api.example.com/v1"
+
+
+def test_provider_parses_tool_calls() -> None:
+    import asyncio
+    import json
+
+    import httpx
+
+    from zax_ai.providers.base import ToolCall
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        assert body["model"] == "example-model"
+        assert body["tools"][0]["function"]["name"] == "sum"
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "content": None,
+                            "tool_calls": [
+                                {
+                                    "id": "call_1",
+                                    "type": "function",
+                                    "function": {
+                                        "name": "sum",
+                                        "arguments": '{"left":2,"right":3}',
+                                    },
+                                }
+                            ],
+                        }
+                    }
+                ]
+            },
+        )
+
+    provider = OpenAICompatibleProvider(
+        api_key="test-key",
+        base_url="https://api.example.com/v1",
+        model="example-model",
+        transport=httpx.MockTransport(handler),
+    )
+    completion = asyncio.run(
+        provider.complete(
+            [{"role": "user", "content": "add 2 and 3"}],
+            tools=[
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "sum",
+                        "parameters": {"type": "object"},
+                    },
+                }
+            ],
+        )
+    )
+
+    assert completion.content is None
+    assert completion.tool_calls == (
+        ToolCall(id="call_1", name="sum", arguments={"left": 2, "right": 3}),
+    )

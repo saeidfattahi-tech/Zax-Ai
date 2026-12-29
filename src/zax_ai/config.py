@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,6 +11,9 @@ class Settings(BaseSettings):
     api_key: str = ""
     base_url: str = "https://api.openai.com/v1"
     database_path: str = "./zax_ai.db"
+    max_tool_rounds: int = Field(default=4, ge=0, le=12)
+    history_limit: int = Field(default=40, ge=1, le=200)
+    provider_timeout_seconds: float = Field(default=60.0, gt=0, le=300)
 
     model_config = SettingsConfigDict(
         env_prefix="ZAX_",

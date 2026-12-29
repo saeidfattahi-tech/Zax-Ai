@@ -1,6 +1,10 @@
+import json
+from collections.abc import Sequence
+from typing import Any
+
 import httpx
 
-from zax_ai.providers.base import ChatProvider
+from zax_ai.providers.base import ChatProvider, Completion, ToolCall
 
 
 class OpenAICompatibleProvider(ChatProvider):
@@ -8,39 +12,83 @@ class OpenAICompatibleProvider(ChatProvider):
 
     name = "openai_compatible"
 
-    def __init__(self, *, api_key: str, base_url: str, model: str) -> None:
+    def __init__(
+        self,
+        *,
+        api_key: str,
+        base_url: str,
+        model: str,
+        timeout_seconds: float = 60.0,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
         if not api_key.strip():
             raise ValueError("ZAX_API_KEY is required for this provider")
         if not base_url.startswith(("https://", "http://")):
             raise ValueError("The provider base URL must use HTTP or HTTPS")
         if not model.strip():
             raise ValueError("The provider model name cannot be empty")
+        if timeout_seconds <= 0:
+            raise ValueError("Provider timeout must be greater than zero")
 
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
         self.model = model
+        self.timeout_seconds = timeout_seconds
+        self.transport = transport
 
-    async def generate(self, message: str, *, system_prompt: str) -> str:
-        async with httpx.AsyncClient(timeout=60.0) as client:
+    async def complete(
+        self,
+        messages: Sequence[dict[str, Any]],
+        *,
+        tools: list[dict[str, Any]] | None = None,
+    ) -> Completion:
+        request_body: dict[str, Any] = {
+            "model": self.model,
+            "messages": list(messages),
+        }
+        if tools:
+            request_body["tools"] = tools
+            request_body["tool_choice"] = "auto"
+
+        async with httpx.AsyncClient(
+            timeout=self.timeout_seconds,
+            transport=self.transport,
+        ) as client:
             response = await client.post(
                 f"{self.base_url}/chat/completions",
                 headers={"Authorization": f"Bearer {self.api_key}"},
-                json={
-                    "model": self.model,
-                    "messages": [
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": message},
-                    ],
-                },
+                json=request_body,
             )
             response.raise_for_status()
             payload = response.json()
 
         try:
-            content = payload["choices"][0]["message"]["content"]
+            message = payload["choices"][0]["message"]
         except (KeyError, IndexError, TypeError) as exc:
             raise ValueError("Unexpected chat completion response") from exc
 
-        if not isinstance(content, str) or not content.strip():
-            raise ValueError("The provider returned an empty or invalid message")
-        return content
+        raw_calls = message.get("tool_calls") or []
+        tool_calls: list[ToolCall] = []
+        for raw_call in raw_calls:
+            try:
+                function = raw_call["function"]
+                call_id = raw_call["id"]
+                name = function["name"]
+                arguments = json.loads(function.get("arguments") or "{}")
+                if not isinstance(call_id, str) or not call_id:
+                    raise ValueError("Tool call ID must be a non-empty string")
+                if not isinstance(name, str) or not name:
+                    raise ValueError("Tool name must be a non-empty string")
+                if not isinstance(arguments, dict):
+                    raise ValueError("Tool arguments must be a JSON object")
+                tool_calls.append(ToolCall(id=call_id, name=name, arguments=arguments))
+            except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+                raise ValueError("Malformed tool call in provider response") from exc
+
+        content = message.get("content")
+        if content is not None and not isinstance(content, str):
+            raise ValueError("Provider message content must be text or null")
+        if not content and not tool_calls:
+            raise ValueError("The provider returned an empty completion")
+
+        return Completion(content=content, tool_calls=tuple(tool_calls))

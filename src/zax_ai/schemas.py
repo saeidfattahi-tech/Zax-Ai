@@ -14,6 +14,7 @@ class ChatResponse(BaseModel):
     message: str
     provider: str
     model: str
+    executed_tools: list[str] = Field(default_factory=list)
 
 
 class AgentInfo(BaseModel):

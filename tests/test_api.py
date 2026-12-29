@@ -37,10 +37,9 @@ def test_chat_persists_conversation() -> None:
     payload = response.json()
     assert payload["message"] == "ZAX-AI mock response: Hello"
     assert payload["conversation_id"]
+    assert payload["executed_tools"] == []
 
-    from zax_ai.api import store
-
-    messages = store.get_messages(payload["conversation_id"])
+    messages = app.state.store.get_messages(payload["conversation_id"])
     assert [item["role"] for item in messages] == ["user", "assistant"]
 
 
@@ -58,3 +57,9 @@ def test_chat_rejects_unknown_agent() -> None:
         json={"message": "Hello"},
     )
     assert response.status_code == 404
+
+
+def test_tools_endpoint_is_available() -> None:
+    response = client.get("/tools")
+    assert response.status_code == 200
+    assert response.json() == {"tools": []}
