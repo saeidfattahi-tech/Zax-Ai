@@ -122,3 +122,35 @@ def test_runtime_enforces_tool_round_limit() -> None:
 
     assert "tool-execution limit" in answer
     assert executed == []
+
+
+def test_history_trimming_keeps_complete_tool_call_groups() -> None:
+    history = [
+        {"role": "tool", "tool_call_id": "orphan", "content": "discard"},
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [{"id": "complete", "type": "function"}],
+        },
+        {"role": "tool", "tool_call_id": "complete", "content": "42"},
+        {"role": "assistant", "content": "The answer is 42."},
+        {"role": "assistant", "content": None, "tool_calls": [{"id": "incomplete"}]},
+        {"role": "user", "content": "Continue"},
+    ]
+
+    bounded = AgentRuntime._bounded_history(history)
+
+    assert [message["role"] for message in bounded] == [
+        "assistant",
+        "tool",
+        "assistant",
+        "user",
+    ]
+    assert bounded[0]["tool_calls"][0]["id"] == "complete"
+
+
+def test_tool_output_is_capped_before_entering_model_context() -> None:
+    serialized = AgentRuntime._serialize_result("x" * 20_000)
+
+    assert len(serialized) < 2_000
+    assert '"truncated": true' in serialized
