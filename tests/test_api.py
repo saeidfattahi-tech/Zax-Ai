@@ -63,3 +63,36 @@ def test_tools_endpoint_is_available() -> None:
     response = client.get("/tools")
     assert response.status_code == 200
     assert response.json() == {"tools": []}
+
+
+
+def test_api_key_protects_routes_but_not_health() -> None:
+    from zax_ai.api import create_app
+    from zax_ai.config import Settings
+    from zax_ai.storage import ConversationStore
+
+    protected_app = create_app(
+        settings=Settings(api_server_key="test-secret", database_path=":memory:"),
+        store=ConversationStore(":memory:"),
+    )
+    protected_client = TestClient(protected_app)
+
+    assert protected_client.get("/health").status_code == 200
+    assert protected_client.get("/agents").status_code == 401
+    assert protected_client.get("/agents", headers={"X-API-Key": "wrong"}).status_code == 401
+    assert protected_client.get(
+        "/agents",
+        headers={"X-API-Key": "test-secret"},
+    ).status_code == 200
+
+
+def test_api_key_does_not_change_provider_credentials() -> None:
+    from zax_ai.config import Settings
+
+    settings = Settings(
+        api_key="provider-secret",
+        api_server_key="server-secret",
+    )
+
+    assert settings.api_key == "provider-secret"
+    assert settings.api_server_key == "server-secret"
