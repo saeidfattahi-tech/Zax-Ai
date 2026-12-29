@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zax-ai"
-version = "0.2.0"
-description = "A modular Python runtime for provider-neutral AI agents and safe tool orchestration."
+version = "0.3.0"
+description = "A modular Python runtime for provider-neutral AI agents, secure tool orchestration, and observability."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
