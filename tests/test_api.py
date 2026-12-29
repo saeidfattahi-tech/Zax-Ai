@@ -65,7 +65,6 @@ def test_tools_endpoint_is_available() -> None:
     assert response.json() == {"tools": []}
 
 
-
 def test_api_key_protects_routes_but_not_health() -> None:
     from zax_ai.api import create_app
     from zax_ai.config import Settings
@@ -80,10 +79,13 @@ def test_api_key_protects_routes_but_not_health() -> None:
     assert protected_client.get("/health").status_code == 200
     assert protected_client.get("/agents").status_code == 401
     assert protected_client.get("/agents", headers={"X-API-Key": "wrong"}).status_code == 401
-    assert protected_client.get(
-        "/agents",
-        headers={"X-API-Key": "test-secret"},
-    ).status_code == 200
+    assert (
+        protected_client.get(
+            "/agents",
+            headers={"X-API-Key": "test-secret"},
+        ).status_code
+        == 200
+    )
 
 
 def test_api_key_does_not_change_provider_credentials() -> None:
