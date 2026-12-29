@@ -137,6 +137,15 @@ class GeminiProvider(ChatProvider):
                 }
             elif key == "items" and isinstance(value, dict):
                 converted[key] = cls._convert_schema(value)
+            elif key == "type" and isinstance(value, str):
+                converted[key] = {
+                    "object": "OBJECT",
+                    "array": "ARRAY",
+                    "string": "STRING",
+                    "integer": "INTEGER",
+                    "number": "NUMBER",
+                    "boolean": "BOOLEAN",
+                }.get(value, value.upper())
             else:
                 converted[key] = value
         return converted
