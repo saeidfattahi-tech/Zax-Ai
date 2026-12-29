@@ -1,11 +1,10 @@
 import asyncio
 import inspect
+import jsonschema
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
-
-import jsonschema
 
 
 _TOOL_NAME = re.compile(r"^[a-zA-Z][a-zA-Z0-9_-]{0,63}$")
