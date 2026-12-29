@@ -68,3 +68,19 @@ def test_openai_schema_is_deterministic() -> None:
         "alpha",
         "zeta",
     ]
+
+
+def test_async_tool_timeout_is_reported_safely() -> None:
+    import asyncio
+
+    from zax_ai.tools import ToolError
+
+    async def slow_tool() -> str:
+        await asyncio.sleep(0.05)
+        return "too late"
+
+    registry = ToolRegistry()
+    registry.register("slow", slow_tool, timeout_seconds=0.001)
+
+    with pytest.raises(ToolError, match="time limit"):
+        asyncio.run(registry.execute("slow", {}))
