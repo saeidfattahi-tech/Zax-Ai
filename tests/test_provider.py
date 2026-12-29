@@ -100,3 +100,49 @@ def test_provider_parses_tool_calls() -> None:
     assert completion.tool_calls == (
         ToolCall(id="call_1", name="sum", arguments={"left": 2, "right": 3}),
     )
+
+
+
+@pytest.mark.parametrize("timeout", [0, -1, float("inf"), float("-inf"), float("nan")])
+def test_provider_rejects_non_finite_or_non_positive_timeout(timeout: float) -> None:
+    with pytest.raises(ValueError, match="finite number"):
+        OpenAICompatibleProvider(
+            api_key="test-key",
+            base_url="https://api.example.com/v1",
+            model="example-model",
+            timeout_seconds=timeout,
+        )
+
+
+def test_provider_rejects_duplicate_tool_call_ids() -> None:
+    import asyncio
+    import httpx
+
+    payload = {
+        "choices": [
+            {
+                "message": {
+                    "content": None,
+                    "tool_calls": [
+                        {
+                            "id": "duplicate",
+                            "function": {"name": "alpha", "arguments": "{}"},
+                        },
+                        {
+                            "id": "duplicate",
+                            "function": {"name": "beta", "arguments": "{}"},
+                        },
+                    ],
+                }
+            }
+        ]
+    }
+    provider = OpenAICompatibleProvider(
+        api_key="test-key",
+        base_url="https://api.example.com/v1",
+        model="example-model",
+        transport=httpx.MockTransport(lambda request: httpx.Response(200, json=payload)),
+    )
+
+    with pytest.raises(ValueError, match="Malformed tool call"):
+        asyncio.run(provider.complete([{"role": "user", "content": "run"}]))
