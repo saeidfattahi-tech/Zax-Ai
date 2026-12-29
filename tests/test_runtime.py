@@ -88,7 +88,7 @@ def test_runtime_does_not_execute_unregistered_tools() -> None:
     )
 
     assert answer == "I could not run that tool."
-    assert executed == ["delete_everything"]
+    assert executed == []
     tool_result = store.get_messages(conversation_id)[2]
     assert tool_result["role"] == "tool"
     assert "Tool execution failed" in tool_result["content"]
