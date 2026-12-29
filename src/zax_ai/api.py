@@ -56,6 +56,7 @@ def create_app(
     )
 
     application = FastAPI(title=config.app_name, version="0.3.0")
+
     @application.middleware("http")
     async def enforce_api_key(request: Request, call_next):
         if config.api_server_key and request.url.path != "/health":
