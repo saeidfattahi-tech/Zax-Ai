@@ -54,7 +54,7 @@ class GeminiProvider(ChatProvider):
                         {
                             "name": item["function"]["name"],
                             "description": item["function"].get("description", ""),
-                            "parameters": item["function"]["parameters"],
+                            "parameters": self._convert_schema(item["function"]["parameters"]),
                         }
                         for item in tools
                     ]
@@ -105,6 +105,41 @@ class GeminiProvider(ChatProvider):
         if content is None and not tool_calls:
             raise ValueError("Gemini returned an empty completion")
         return Completion(content=content, tool_calls=tuple(tool_calls))
+
+    @classmethod
+    def _convert_schema(cls, schema: dict[str, Any]) -> dict[str, Any]:
+        """Translate the JSON Schema subset accepted by Gemini function declarations."""
+        supported = {
+            "type",
+            "description",
+            "format",
+            "nullable",
+            "enum",
+            "items",
+            "properties",
+            "required",
+            "minimum",
+            "maximum",
+            "minItems",
+            "maxItems",
+            "minLength",
+            "maxLength",
+            "pattern",
+        }
+        converted: dict[str, Any] = {}
+        for key, value in schema.items():
+            if key not in supported:
+                continue
+            if key == "properties" and isinstance(value, dict):
+                converted[key] = {
+                    name: cls._convert_schema(definition)
+                    for name, definition in value.items()
+                }
+            elif key == "items" and isinstance(value, dict):
+                converted[key] = cls._convert_schema(value)
+            else:
+                converted[key] = value
+        return converted
 
     @staticmethod
     def _convert_messages(
