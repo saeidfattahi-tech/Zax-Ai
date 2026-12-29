@@ -103,7 +103,8 @@ def test_registered_schema_is_isolated_from_caller_mutation() -> None:
 
     with pytest.raises(ToolArgumentsError):
         registry.call("echo", value="not-an-integer")
-    stored_type = registry.openai_schemas()[0]["function"]["parameters"]["properties"]["value"]["type"]
+    tool_schema = registry.openai_schemas()[0]["function"]["parameters"]
+    stored_type = tool_schema["properties"]["value"]["type"]
     assert stored_type == "integer"
 
 
