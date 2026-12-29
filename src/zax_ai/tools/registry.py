@@ -7,7 +7,6 @@ from typing import Any
 
 import jsonschema
 
-
 _TOOL_NAME = re.compile(r"^[a-zA-Z][a-zA-Z0-9_-]{0,63}$")
 _DEFAULT_SCHEMA: dict[str, Any] = {
     "type": "object",
