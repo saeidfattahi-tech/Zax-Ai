@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     provider: str = "mock"
     model: str = "mock-model"
     api_key: str = ""
+    api_server_key: str = ""
     base_url: str = "https://api.openai.com/v1"
     database_path: str = "./zax_ai.db"
     max_tool_rounds: int = Field(default=4, ge=0, le=12)
