@@ -1,4 +1,7 @@
-from fastapi import FastAPI, HTTPException
+from secrets import compare_digest
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 
 from zax_ai.config import Settings, get_settings
 from zax_ai.providers.base import ChatProvider
@@ -52,7 +55,19 @@ def create_app(
         history_limit=config.history_limit,
     )
 
-    application = FastAPI(title=config.app_name, version="0.2.0")
+    application = FastAPI(title=config.app_name, version="0.3.0")
+    @application.middleware("http")
+    async def enforce_api_key(request: Request, call_next):
+        if config.api_server_key and request.url.path != "/health":
+            supplied_key = request.headers.get("x-api-key", "")
+            if not compare_digest(supplied_key, config.api_server_key):
+                return JSONResponse(
+                    status_code=401,
+                    content={"detail": "Invalid or missing API key"},
+                    headers={"WWW-Authenticate": "ApiKey"},
+                )
+        return await call_next(request)
+
     application.state.provider = selected_provider
     application.state.store = conversation_store
     application.state.tools = registry
