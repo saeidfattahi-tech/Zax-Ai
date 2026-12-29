@@ -81,9 +81,7 @@ class OpenAICompatibleProvider(ChatProvider):
                     raise ValueError("Tool name must be a non-empty string")
                 if not isinstance(arguments, dict):
                     raise ValueError("Tool arguments must be a JSON object")
-                tool_calls.append(
-                    ToolCall(id=call_id, name=name, arguments=arguments)
-                )
+                tool_calls.append(ToolCall(id=call_id, name=name, arguments=arguments))
             except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
                 raise ValueError("Malformed tool call in provider response") from exc
 
