@@ -64,7 +64,11 @@ class ToolRegistry:
 
         if parameters is not None and not isinstance(parameters, dict):
             raise TypeError("Tool parameters schema must be a dictionary")
-        schema = copy.deepcopy(parameters) if parameters is not None else copy.deepcopy(_DEFAULT_SCHEMA)
+        schema = (
+            copy.deepcopy(parameters)
+            if parameters is not None
+            else copy.deepcopy(_DEFAULT_SCHEMA)
+        )
         jsonschema.Draft202012Validator.check_schema(schema)
         if schema.get("type") != "object":
             raise ValueError("Tool parameters schema must describe a JSON object")
