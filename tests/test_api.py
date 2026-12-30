@@ -71,7 +71,7 @@ def test_api_key_protects_routes_but_not_health() -> None:
     from zax_ai.storage import ConversationStore
 
     protected_app = create_app(
-        settings=Settings(api_server_key="test-secret", database_path=":memory:"),
+        settings=Settings(api_server_key="t" * 32, database_path=":memory:"),
         store=ConversationStore(":memory:"),
     )
     protected_client = TestClient(protected_app)
@@ -82,7 +82,7 @@ def test_api_key_protects_routes_but_not_health() -> None:
     assert (
         protected_client.get(
             "/agents",
-            headers={"X-API-Key": "test-secret"},
+            headers={"X-API-Key": "t" * 32},
         ).status_code
         == 200
     )
@@ -93,7 +93,7 @@ def test_api_key_does_not_change_provider_credentials() -> None:
 
     settings = Settings(
         api_key="provider-secret",
-        api_server_key="server-secret",
+        api_server_key="s" * 32,
     )
 
     assert settings.api_key == "provider-secret"
@@ -117,7 +117,7 @@ def test_unauthorized_response_includes_security_headers() -> None:
     from zax_ai.storage import ConversationStore
 
     protected_app = create_app(
-        settings=Settings(api_server_key="test-secret", database_path=":memory:"),
+        settings=Settings(api_server_key="t" * 32, database_path=":memory:"),
         store=ConversationStore(":memory:"),
     )
     response = TestClient(protected_app).get("/agents")
@@ -125,3 +125,14 @@ def test_unauthorized_response_includes_security_headers() -> None:
     assert response.status_code == 401
     assert response.headers["x-request-id"]
     assert response.headers["x-content-type-options"] == "nosniff"
+
+
+
+def test_api_server_key_rejects_weak_secrets() -> None:
+    import pytest
+    from pydantic import ValidationError
+
+    from zax_ai.config import Settings
+
+    with pytest.raises(ValidationError, match="at least 32 characters"):
+        Settings(api_server_key="short-secret")
