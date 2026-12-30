@@ -1,4 +1,5 @@
 import json
+import math
 from collections.abc import Sequence
 from typing import Any
 
@@ -27,8 +28,8 @@ class OpenAICompatibleProvider(ChatProvider):
             raise ValueError("The provider base URL must use HTTP or HTTPS")
         if not model.strip():
             raise ValueError("The provider model name cannot be empty")
-        if timeout_seconds <= 0:
-            raise ValueError("Provider timeout must be greater than zero")
+        if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
+            raise ValueError("Provider timeout must be a finite number greater than zero")
 
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
@@ -69,6 +70,7 @@ class OpenAICompatibleProvider(ChatProvider):
 
         raw_calls = message.get("tool_calls") or []
         tool_calls: list[ToolCall] = []
+        seen_call_ids: set[str] = set()
         for raw_call in raw_calls:
             try:
                 function = raw_call["function"]
@@ -77,6 +79,9 @@ class OpenAICompatibleProvider(ChatProvider):
                 arguments = json.loads(function.get("arguments") or "{}")
                 if not isinstance(call_id, str) or not call_id:
                     raise ValueError("Tool call ID must be a non-empty string")
+                if call_id in seen_call_ids:
+                    raise ValueError("Tool call IDs must be unique within a completion")
+                seen_call_ids.add(call_id)
                 if not isinstance(name, str) or not name:
                     raise ValueError("Tool name must be a non-empty string")
                 if not isinstance(arguments, dict):

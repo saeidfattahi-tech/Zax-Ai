@@ -1,7 +1,13 @@
-from fastapi import FastAPI, HTTPException
+from secrets import compare_digest
+from uuid import uuid4
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 
 from zax_ai.config import Settings, get_settings
+from zax_ai.providers.anthropic import AnthropicProvider
 from zax_ai.providers.base import ChatProvider
+from zax_ai.providers.gemini import GeminiProvider
 from zax_ai.providers.mock import MockProvider
 from zax_ai.providers.openai_compatible import OpenAICompatibleProvider
 from zax_ai.runtime import AgentRuntime
@@ -22,6 +28,26 @@ def build_provider(settings: Settings) -> ChatProvider:
     """Build the configured LLM provider."""
     if settings.provider == "mock":
         return MockProvider()
+    if settings.provider == "anthropic":
+        base_url = settings.base_url
+        if base_url == "https://api.openai.com/v1":
+            base_url = "https://api.anthropic.com/v1"
+        return AnthropicProvider(
+            api_key=settings.api_key,
+            base_url=base_url,
+            model=settings.model,
+            timeout_seconds=settings.provider_timeout_seconds,
+        )
+    if settings.provider == "gemini":
+        base_url = settings.base_url
+        if base_url == "https://api.openai.com/v1":
+            base_url = "https://generativelanguage.googleapis.com/v1beta"
+        return GeminiProvider(
+            api_key=settings.api_key,
+            base_url=base_url,
+            model=settings.model,
+            timeout_seconds=settings.provider_timeout_seconds,
+        )
     if settings.provider == "openai_compatible":
         return OpenAICompatibleProvider(
             api_key=settings.api_key,
@@ -52,7 +78,32 @@ def create_app(
         history_limit=config.history_limit,
     )
 
-    application = FastAPI(title=config.app_name, version="0.2.0")
+    application = FastAPI(title=config.app_name, version="0.4.0")
+
+    @application.middleware("http")
+    async def enforce_api_key(request: Request, call_next):
+        request_id = str(uuid4())
+        request.state.request_id = request_id
+        if config.api_server_key and request.url.path != "/health":
+            supplied_key = request.headers.get("x-api-key", "")
+            if not compare_digest(supplied_key, config.api_server_key):
+                response = JSONResponse(
+                    status_code=401,
+                    content={"detail": "Invalid or missing API key"},
+                    headers={"WWW-Authenticate": "ApiKey"},
+                )
+            else:
+                response = await call_next(request)
+        else:
+            response = await call_next(request)
+
+        response.headers["X-Request-ID"] = request_id
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
     application.state.provider = selected_provider
     application.state.store = conversation_store
     application.state.tools = registry
