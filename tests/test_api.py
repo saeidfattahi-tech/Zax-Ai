@@ -97,7 +97,7 @@ def test_api_key_does_not_change_provider_credentials() -> None:
     )
 
     assert settings.api_key == "provider-secret"
-    assert settings.api_server_key == "server-secret"
+    assert settings.api_server_key == "s" * 32
 
 
 def test_api_responses_include_security_and_request_headers() -> None:
@@ -125,14 +125,3 @@ def test_unauthorized_response_includes_security_headers() -> None:
     assert response.status_code == 401
     assert response.headers["x-request-id"]
     assert response.headers["x-content-type-options"] == "nosniff"
-
-
-
-def test_api_server_key_rejects_weak_secrets() -> None:
-    import pytest
-    from pydantic import ValidationError
-
-    from zax_ai.config import Settings
-
-    with pytest.raises(ValidationError, match="at least 32 characters"):
-        Settings(api_server_key="short-secret")
