@@ -34,13 +34,13 @@ The mock provider is the default and requires no API key.
 Set `ZAX_API_SERVER_KEY` to require the `X-API-Key` header on every endpoint except `/health`. The comparison is constant-time. Leave it empty only for local development; never expose an unauthenticated instance to an untrusted network. The model-provider credential remains separate as `ZAX_API_KEY`.
 
 ```bash
-export ZAX_API_SERVER_KEY="replace-with-a-long-random-secret"
+export ZAX_API_SERVER_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
 curl http://127.0.0.1:8000/agents -H "X-API-Key: $ZAX_API_SERVER_KEY"
 ```
 
 ## Configure a model provider
 
-Set `ZAX_PROVIDER=openai_compatible`, `ZAX_API_KEY`, and `ZAX_MODEL`. Set `ZAX_BASE_URL` when using a compatible gateway. Provider requests have a configurable timeout.
+Choose `ZAX_PROVIDER=anthropic`, `gemini`, or `openai_compatible`, then set `ZAX_API_KEY` and `ZAX_MODEL`. Anthropic and Gemini use their native API endpoints by default. For OpenAI-compatible services such as DeepSeek, set `ZAX_BASE_URL` to the provider endpoint (for example, `https://api.deepseek.com/v1`). Provider requests have a configurable timeout.
 
 ## Register tools
 
@@ -94,11 +94,11 @@ See [.env.example](.env.example). Important runtime controls:
 - `ZAX_MAX_TOOL_ROUNDS`: maximum model/tool cycles per request (0-12)
 - `ZAX_HISTORY_LIMIT`: maximum stored messages included in a model request
 - `ZAX_PROVIDER_TIMEOUT_SECONDS`: model request timeout
-- `ZAX_API_SERVER_KEY`: optional API access key; when set, required on all routes except `/health`
+- `ZAX_API_SERVER_KEY`: optional shared API key (minimum 32 characters); when set, required on all routes except `/health`
 
 ## Security and current limitations
 
-This is an early framework release, not a production-hardened multi-tenant service. The tool registry prevents unregistered function execution and validates arguments, but it is not an OS-level sandbox. Authentication, tenant isolation, rate limiting, distributed queues, PostgreSQL, model-independent structured output, streaming, and process isolation are not yet implemented. Do not expose this API publicly with sensitive data until those controls are added.
+This is an early framework release, not a production-hardened multi-tenant service. Optional shared-key API authentication is available, but it is not user identity, authorization roles, or tenant isolation. The tool registry prevents unregistered function execution and validates arguments, but it is not an OS-level sandbox. Distributed rate limiting, tenant isolation, distributed queues, PostgreSQL, model-independent structured output, streaming, and process isolation are not yet implemented. Do not expose this API publicly with sensitive data until those controls are added.
 
 ## Development
 
